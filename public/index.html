@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendário de Ausências</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2980b9;
+            --accent-color: #e74c3c;
+            --light-color: #ecf0f1;
+            --dark-color: #34495e;
+            --success-color: #2ecc71;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+        }
+        
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background-color: #34495e;
+            color: white;
+            padding: 10x 0;
+            margin-bottom: 30px;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo-container {
+            display: flex;
+            align-items: center;
+        }
+        
+        .logo-container img {
+            height: 40px;
+            margin-right: 30px;
+            margin-top: 15px;
+        }
+        
+        h1 {
+            text-align: center;
+        }
+        
+        .user-menu {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .user-button {
+            background: none;
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            font-size: 16px;
+        }
+        
+        .user-icon {
+            margin-right: 8px;
+        }
+        
+        .dropdown-menu {
+            position: absolute;
+            right: 0;
+            top: 100%;
+            background-color: white;
+            min-width: 180px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            z-index: 100;
+            border-radius: 4px;
+            display: none;
+        }
+        
+        .dropdown-menu.show {
+            display: block;
+        }
+        
+        .dropdown-item {
+            padding: 12px 16px;
+            display: block;
+            color: var(--dark-color);
+            text-decoration: none;
+            cursor: pointer;
+        }
+        
+        .dropdown-item:hover {
+            background-color: #f5f7fa;
+        }
+        
+        .dropdown-divider {
+            height: 1px;
+            background-color: #ddd;
+            margin: 8px 0;
+        }
+        
+        .admin-only {
+            display: none;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .month-selector {
+            display: flex;
+            align-items: center;
+        }
+        
+        .month-selector button {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--dark-color);
+        }
+        
+        .month-display {
+            margin: 0 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        .action-buttons button {
+            padding: 8px 15px;
+            margin-left: 10px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .action-buttons button:hover {
+            background-color: var(--secondary-color);
+        }
+        
+        .calendar {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            background-color: var(--dark-color);
+            color: white;
+            text-align: center;
+        }
+        
+        .weekday {
+            padding: 10px;
+            font-weight: 500;
+        }
+        
+        .days {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            grid-auto-rows: minmax(120px, auto);
+        }
+        
+        .day {
+            border: 1px solid #ddd;
+            padding: 5px;
+            min-height: 120px;
+            position: relative;
+            min-width: 0;
+        }
+        
+        .day-number {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .day.other-month {
+            background-color: #f9f9f9;
+            color: #aaa;
+        }
+        
+        .day.today {
+            background-color: #e3f2fd;
+        }
+        
+        .absence {
+            padding: 3px 6px;
+            margin: 2px 0;
+            border-radius: 3px;
+            font-size: 0.8rem;
+            color: white;
+            cursor: pointer;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: block;
+            width: 100%;
+        }
+        
+        .absence.vacation {
+            background-color: var(--primary-color);
+        }
+        
+        .absence.sick {
+            background-color: var(--danger-color);
+        }
+        
+        .absence.personal {
+            background-color: var(--warning-color);
+        }
+
+        .absence.external {
+            background-color: var(--dark-color);
+        }        
+        
+        /* Marcador para identificar ausências criadas pelo usuário atual */
+        .absence.own-absence {
+            position: relative;
+        }
+        
+        .absence.own-absence::before {
+            content: "•";
+            position: absolute;
+            right: 5px;
+            color: white;
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #666;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .form-actions button {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .btn-cancel {
+            background-color: #ddd;
+            color: #333;
+        }
+        
+        .btn-submit {
+            background-color: var(--success-color);
+            color: white;
+        }
+
+        .btn-delete {
+            background-color: var(--danger-color);
+            color: white;
+        }
+        
+        #change-password-modal .modal-content {
+            max-width: 400px;
+        }
+
+        /* Adicionar ao bloco de estilos existente */
+
+        /* Estilo para input checkbox personalizado */
+        .checkbox-container {
+            display: block;
+            position: relative;
+            padding-left: 35px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            font-size: 16px;
+            user-select: none;
+        }
+
+        .checkbox-container input {
+            position: absolute;
+            opacity: 0;
+            cursor: pointer;
+            height: 0;
+            width: 0;
+        }
+
+        .checkmark {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 25px;
+            width: 25px;
+            background-color: #eee;
+            border-radius: 4px;
+        }
+
+        .checkbox-container:hover input ~ .checkmark {
+            background-color: #ccc;
+        }
+
+        .checkbox-container input:checked ~ .checkmark {
+            background-color: var(--primary-color);
+        }
+
+        .checkmark:after {
+            content: "";
+            position: absolute;
+            display: none;
+        }
+
+        .checkbox-container input:checked ~ .checkmark:after {
+            display: block;
+        }
+
+        .checkbox-container .checkmark:after {
+            left: 9px;
+            top: 5px;
+            width: 5px;
+            height: 10px;
+            border: solid white;
+            border-width: 0 3px 3px 0;
+            transform: rotate(45deg);
+        }
+
+        /* Layout para campos lado a lado */
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            margin: 0 -10px;
+        }
+
+        .form-group.half {
+            flex: 0 0 calc(50% - 20px);
+            margin: 0 10px 15px;
+        }
+
+        /* Estilo para badges no calendário */
+        .absence-time {
+            font-size: 0.7rem;
+            margin-top: 2px;
+            opacity: 0.8;
+        }
+
+        .absence-badge {
+            display: inline-block;
+            padding: 1px 5px;
+            border-radius: 3px;
+            font-size: 0.65rem;
+            margin-left: 3px;
+            color: white;
+            background-color: #5bc0de;
+        }
+
+        .absence-badge.full-day {
+            background-color: #f0ad4e;
+        }
+
+        /* Destaque para ausências parciais no calendário */
+        .absence.partial {
+            border-left: 3px solid #5bc0de;
+        }
+        
+        /* Estilos para a legenda */
+        .legend {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            padding: 10px 15px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-right: 20px;
+            margin-bottom: 5px;
+        }
+        
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+            margin-right: 8px;
+        }
+        
+        .legend-color.vacation {
+            background-color: var(--primary-color);
+        }
+        
+        .legend-color.sick {
+            background-color: var(--danger-color);
+        }
+        
+        .legend-color.personal {
+            background-color: var(--warning-color);
+        }
+
+        .legend-color.external {
+            background-color: var(--dark-color);
+        }
+        
+        .legend-label {
+            font-size: 0.9rem;
+            color: var(--dark-color);
+        }
+        
+        /* Estilos para dispositivos móveis */
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .days {
+                grid-template-columns: repeat(1, 1fr);
+            }
+            
+            .weekdays {
+                display: none;
+            }
+            
+            .day {
+                display: flex;
+                flex-direction: column;
+            }
+            
+            .day::before {
+                content: attr(data-day);
+                font-weight: bold;
+                margin-bottom: 5px;
+            }
+            
+            .logo-container img {
+                height: 30px;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            h1 {
+                font-size: 1.5rem;
+            }
+            
+            .legend {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .legend-item {
+                margin-bottom: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo-container">
+                    <img src="logo-ygom.svg" alt="Logo da Empresa">
+                    <h1>Calendário de Ausências</h1>
+                </div>
+                <div class="user-menu" id="user-section">
+                    <button class="user-button" id="user-menu-button">
+                        <span class="user-icon">👤</span>
+                        <span id="username">Usuário</span>
+                    </button>
+                    <div class="dropdown-menu" id="user-dropdown">
+                        <a href="#" class="dropdown-item" id="change-password-link">Alterar Senha</a>
+                        <div class="dropdown-divider"></div>
+                        <a href="#" class="dropdown-item admin-only" id="manage-users-link">Gerenciar Usuários</a>
+                        <div class="dropdown-divider admin-only"></div>
+                        <a href="#" class="dropdown-item" id="logout-link">Sair</a>
+                    </div>
+                </div>
+                <button id="login-btn" class="btn" style="display: none; background-color: var(--success-color); color: white;">Fazer Login</button>
+            </div>
+        </div>
+    </header>
+    
+    <main class="container">
+        <div class="controls">
+            <div class="month-selector">
+                <button id="prev-month">&lt;</button>
+                <div class="month-display" id="current-month">Março 2025</div>
+                <button id="next-month">&gt;</button>
+            </div>
+            <div class="action-buttons">
+                <button id="today-btn">Hoje</button>
+                <button id="new-absence" style="display: none;">Nova Ausência</button>
+            </div>
+        </div>
+        
+        <!-- Legenda para tipos de ausências -->
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color vacation"></div>
+                <div class="legend-label">Férias</div>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color sick"></div>
+                <div class="legend-label">Licença Médica</div>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color personal"></div>
+                <div class="legend-label">Folga Pessoal</div>
+            </div>
+             <div class="legend-item">
+                <div class="legend-color external"></div>
+                <div class="legend-label">Reunião Externa / Viagem</div>
+            </div>           
+        </div>
+        
+        <div class="calendar">
+            <div class="weekdays">
+                <div class="weekday">Dom</div>
+                <div class="weekday">Seg</div>
+                <div class="weekday">Ter</div>
+                <div class="weekday">Qua</div>
+                <div class="weekday">Qui</div>
+                <div class="weekday">Sex</div>
+                <div class="weekday">Sáb</div>
+            </div>
+            <div class="days" id="calendar-days">
+                <!-- Dias serão gerados via JavaScript -->
+            </div>
+        </div>
+    </main>
+    
+    <!-- Modal para Nova/Editar Ausência -->
+    <div class="modal" id="absence-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">Nova Ausência</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <form id="absence-form">
+                <input type="hidden" id="absence-id">
+                <div class="form-group">
+                    <label for="collaborator">Colaborador</label>
+                    <input type="text" id="collaborator" required>
+                </div>
+                <div class="form-group">
+                    <label for="department">Departamento</label>
+                    <input type="text" id="department" required>
+                </div>
+                <div class="form-group">
+                    <label for="absence-type">Tipo de Ausência</label>
+                    <select id="absence-type" required>
+                        <option value="">Selecione...</option>
+                        <option value="vacation">Férias</option>
+                        <option value="sick">Licença Médica</option>
+                        <option value="personal">Folga Pessoal</option>
+                        <option value="external">Reunião Externa / Viagem</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="start-date">Data de Início</label>
+                    <input type="date" id="start-date" required>
+                </div>
+                <div class="form-group">
+                    <label for="end-date">Data de Fim</label>
+                    <input type="date" id="end-date" required>
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-container">
+                        <input type="checkbox" id="is-full-day" checked>
+                        <span class="checkmark"></span>
+                        Ausência de dia inteiro
+                    </label>
+                </div>
+                <div id="time-fields" style="display: none;">
+                    <div class="form-row">
+                        <div class="form-group half">
+                            <label for="start-time">Horário Inicial</label>
+                            <input type="time" id="start-time" value="08:00">
+                        </div>
+                        <div class="form-group half">
+                            <label for="end-time">Horário Final</label>
+                            <input type="time" id="end-time" value="18:00">
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="reason">Justificativa</label>
+                    <textarea id="reason" required></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="button" id="cancel-btn" class="btn-cancel">Cancelar</button>
+                    <button type="submit" class="btn-submit">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para Visualizar Ausência -->
+    <div class="modal" id="view-absence-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Detalhes da Ausência</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div id="absence-details">
+                <p><strong>Colaborador:</strong> <span id="view-collaborator"></span></p>
+                <p><strong>Departamento:</strong> <span id="view-department"></span></p>
+                <p><strong>Tipo:</strong> <span id="view-type"></span></p>
+                <p><strong>Período:</strong> <span id="view-period"></span></p>
+                <p><strong>Justificativa:</strong></p>
+                <p id="view-reason"></p>
+                <p><strong>Criado por:</strong> <span id="view-created-by"></span></p>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn-cancel close-view-modal">Fechar</button>
+                <button type="button" class="btn-submit" id="edit-absence">Editar</button>
+                <button type="button" class="btn-delete" id="delete-absence">Excluir</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal para Alterar Senha -->
+    <div class="modal" id="change-password-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Alterar Senha</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <form id="change-password-form">
+                <div class="form-group">
+                    <label for="current-password">Senha Atual</label>
+                    <input type="password" id="current-password" required>
+                </div>
+                <div class="form-group">
+                    <label for="new-password">Nova Senha</label>
+                    <input type="password" id="new-password" required>
+                </div>
+                <div class="form-group">
+                    <label for="confirm-password">Confirmar Nova Senha</label>
+                    <input type="password" id="confirm-password" required>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-cancel close-modal">Cancelar</button>
+                    <button type="submit" class="btn-submit">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Variáveis globais
+            let currentDate = new Date();
+            let absences = [];
+            let currentUser = null;
+            let isAuthenticated = false;
+            
+            // Verificar autenticação sem redirecionar
+            checkAuth(false);
+            
+            // Elementos DOM
+            const calendarDays = document.getElementById('calendar-days');
+            const currentMonthElement = document.getElementById('current-month');
+            const prevMonthBtn = document.getElementById('prev-month');
+            const nextMonthBtn = document.getElementById('next-month');
+            const todayBtn = document.getElementById('today-btn');
+            const newAbsenceBtn = document.getElementById('new-absence');
+            const userSection = document.getElementById('user-section');
+            const loginBtn = document.getElementById('login-btn');
+            
+            const absenceModal = document.getElementById('absence-modal');
+            const viewAbsenceModal = document.getElementById('view-absence-modal');
+            const absenceForm = document.getElementById('absence-form');
+            const cancelBtn = document.getElementById('cancel-btn');
+            const closeModalBtns = document.querySelectorAll('.close-modal, .close-view-modal');
+            const editAbsenceBtn = document.getElementById('edit-absence');
+            const deleteAbsenceBtn = document.getElementById('delete-absence');
+            
+            const changePasswordModal = document.getElementById('change-password-modal');
+            const changePasswordForm = document.getElementById('change-password-form');
+            
+            // Meses em português
+            const months = [
+                'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+                'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+            ];
+            
+
+            // Configurações iniciais
+            setupUI();
+            setupLoginButton();
+            setupUserMenu();
+            
+            // Renderizar calendário (independente de autenticação)
+            renderCalendar();
+            fetchAbsences();
+            
+            // Event Listeners para horários
+            document.getElementById('is-full-day').addEventListener('change', function() {
+                const timeFields = document.getElementById('time-fields');
+                timeFields.style.display = this.checked ? 'none' : 'block';
+            });
+            
+            // Event Listeners
+            prevMonthBtn.addEventListener('click', () => {
+                currentDate.setMonth(currentDate.getMonth() - 1);
+                renderCalendar();
+            });
+            
+            nextMonthBtn.addEventListener('click', () => {
+                currentDate.setMonth(currentDate.getMonth() + 1);
+                renderCalendar();
+            });
+            
+            todayBtn.addEventListener('click', () => {
+                currentDate = new Date();
+                renderCalendar();
+            });
+            
+            if (newAbsenceBtn) {
+                newAbsenceBtn.addEventListener('click', () => {
+                    if (!isAuthenticated) {
+                        window.location.href = '/login';
+                        return;
+                    }
+                    
+                    clearForm();
+                    
+                    // Preencher automaticamente o departamento e nome do usuário logado
+                    if (currentUser) {
+                        document.getElementById('collaborator').value = currentUser.fullname || currentUser.username;
+                        document.getElementById('department').value = currentUser.department || '';
+                    }
+                    
+                    absenceModal.style.display = 'flex';
+                });
+            }
+            
+            closeModalBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    absenceModal.style.display = 'none';
+                    viewAbsenceModal.style.display = 'none';
+                    changePasswordModal.style.display = 'none';
+                });
+            });
+            
+            if (cancelBtn) {
+                cancelBtn.addEventListener('click', () => {
+                    absenceModal.style.display = 'none';
+                });
+            }
+            
+            if (editAbsenceBtn) {
+                editAbsenceBtn.addEventListener('click', () => {
+                    const absenceId = document.getElementById('view-collaborator').dataset.id;
+                    prepareEditForm(absenceId);
+                    viewAbsenceModal.style.display = 'none';
+                    absenceModal.style.display = 'flex';
+                });
+            }
+            
+            if (deleteAbsenceBtn) {
+                deleteAbsenceBtn.addEventListener('click', () => {
+                    const absenceId = parseInt(document.getElementById('view-collaborator').dataset.id);
+                    if (absenceId) {
+                        deleteAbsence(absenceId);
+                    }
+                });
+            }
+            
+            if (absenceForm) {
+                absenceForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    saveAbsence();
+                });
+            }
+            
+            if (changePasswordForm) {
+                changePasswordForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    changePassword();
+                });
+            }
+            
+            // Configurar menu do usuário
+            setupUserMenu();
+            
+            // Funções
+            
+            // Função para configurar o botão de login
+            function setupLoginButton() {
+                const loginBtn = document.getElementById('login-btn');
+                if (loginBtn) {
+                    loginBtn.addEventListener('click', () => {
+                        window.location.href = '/login';
+                    });
+                }
+            }
+            
+            // Função para configurar a interface do usuário
+            function setupUI() {
+                // Elementos que serão referenciados
+                const userSection = document.getElementById('user-section');
+                const newAbsenceBtn = document.getElementById('new-absence');
+                const loginBtn = document.getElementById('login-btn');
+                
+                // Se não estiver autenticado
+                if (!isAuthenticated) {
+                    // Esconder elementos que requerem autenticação
+                    if (userSection) userSection.style.display = 'none';
+                    if (newAbsenceBtn) newAbsenceBtn.style.display = 'none';
+                    if (loginBtn) loginBtn.style.display = 'inline-block';
+                } else {
+                    // Mostrar elementos para usuários autenticados
+                    if (userSection) userSection.style.display = 'inline-block';
+                    if (newAbsenceBtn) newAbsenceBtn.style.display = 'inline-block';
+                    if (loginBtn) loginBtn.style.display = 'none';
+                    
+                    // Configurar permissões baseadas no papel do usuário
+                    setupPermissions();
+                    
+                    // Configurar menu do usuário (somente quando autenticado)
+                    setupUserMenu();
+                }
+            }
+            
+            function checkAuth(redirectOnFailure = true) {
+                const token = localStorage.getItem('token');
+                
+                if (!token) {
+                    isAuthenticated = false;
+                    setupUI();
+                    return;
+                }
+                
+                // Verificar se o token é válido
+                fetch('/api/auth/verify', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Token inválido');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    // Usuário autenticado, armazenar dados atualizados
+                    currentUser = data.user;
+                    isAuthenticated = true;
+                    
+                    // Atualizar nome do usuário no menu
+                    if (document.getElementById('username')) {
+                        document.getElementById('username').textContent = currentUser.username;
+                    }
+                    
+                    // Configurar permissões e UI
+                    setupPermissions();
+                    setupUI();
+                })
+                .catch(error => {
+                    console.error('Erro de autenticação:', error);
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('user');
+                    isAuthenticated = false;
+                    setupUI();
+                    
+                    if (redirectOnFailure) {
+                        window.location.href = '/login';
+                    }
+                });
+            }
+            
+            function setupUserMenu() {
+                const userButton = document.getElementById('user-menu-button');
+                const dropdown = document.getElementById('user-dropdown');
+                
+                if (!userButton || !dropdown) return;
+                
+                // Remover event listeners existentes para evitar duplicação
+                userButton.removeEventListener('click', toggleDropdown);
+                
+                // Adicionar event listener com referência à função
+                userButton.addEventListener('click', toggleDropdown);
+                
+                // Função para alternar a visibilidade do dropdown
+                function toggleDropdown(e) {
+                    e.stopPropagation(); // Impedir propagação para o document
+                    dropdown.classList.toggle('show');
+                }
+                
+                // Fechar menu ao clicar fora dele
+                document.addEventListener('click', function(e) {
+                    if (!userButton.contains(e.target)) {
+                        dropdown.classList.remove('show');
+                    }
+                });
+                
+                // Configurar links de menu
+                const changePasswordLink = document.getElementById('change-password-link');
+                if (changePasswordLink) {
+                    changePasswordLink.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        dropdown.classList.remove('show');
+                        if (changePasswordModal) changePasswordModal.style.display = 'flex';
+                    });
+                }
+                
+                const logoutLink = document.getElementById('logout-link');
+                if (logoutLink) {
+                    logoutLink.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        logout();
+                    });
+                }
+                
+                const manageUsersLink = document.getElementById('manage-users-link');
+                if (manageUsersLink) {
+                    manageUsersLink.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        window.location.href = '/admin/users.html';
+                    });
+                }
+            }
+                        
+            function setupPermissions() {
+                const adminElements = document.querySelectorAll('.admin-only');
+                
+                if (currentUser && currentUser.role === 'admin') {
+                    // Mostrar elementos exclusivos de admin
+                    adminElements.forEach(el => {
+                        el.style.display = 'block';
+                    });
+                }
+            }
+            
+            function renderCalendar() {
+                // Atualiza o título do mês
+                currentMonthElement.textContent = `${months[currentDate.getMonth()]} ${currentDate.getFullYear()}`;
+                
+                // Limpa o calendário
+                calendarDays.innerHTML = '';
+                
+                // Obtém o primeiro dia do mês
+                const firstDay = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+                const lastDay = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+                
+                // Ajusta para começar no domingo (0) até sábado (6)
+                const startingDayOfWeek = firstDay.getDay();
+                const daysInMonth = lastDay.getDate();
+                
+                const today = new Date();
+                
+                // Calcula dias do mês anterior
+                const prevMonthLastDay = new Date(currentDate.getFullYear(), currentDate.getMonth(), 0).getDate();
+                
+                // Adiciona dias do mês anterior
+                for (let i = startingDayOfWeek - 1; i >= 0; i--) {
+                    const dayNumber = prevMonthLastDay - i;
+                    const dayDiv = document.createElement('div');
+                    dayDiv.className = 'day other-month';
+                    dayDiv.innerHTML = `<div class="day-number">${dayNumber}</div>`;
+                    calendarDays.appendChild(dayDiv);
+                }
+                
+                // Adiciona dias do mês atual
+                for (let i = 1; i <= daysInMonth; i++) {
+                    const dayDiv = document.createElement('div');
+                    dayDiv.className = 'day';
+                    
+                    // Verifica se é hoje
+                    if (currentDate.getFullYear() === today.getFullYear() && 
+                        currentDate.getMonth() === today.getMonth() && 
+                        i === today.getDate()) {
+                        dayDiv.classList.add('today');
+                    }
+                    
+                    dayDiv.innerHTML = `<div class="day-number">${i}</div>`;
+                    dayDiv.dataset.date = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+                    
+                    calendarDays.appendChild(dayDiv);
+                }
+                
+                // Adiciona dias do próximo mês para completar a última semana
+                const daysAdded = startingDayOfWeek + daysInMonth;
+                const remainingDays = 7 - (daysAdded % 7);
+                if (remainingDays < 7) {
+                    for (let i = 1; i <= remainingDays; i++) {
+                        const dayDiv = document.createElement('div');
+                        dayDiv.className = 'day other-month';
+                        dayDiv.innerHTML = `<div class="day-number">${i}</div>`;
+                        calendarDays.appendChild(dayDiv);
+                    }
+                }
+                
+                // Renderiza as ausências
+                renderAbsences();
+
+                console.log('Calendário renderizado com', calendarDays.childElementCount, 'dias');
+
+                // --- INÍCIO DA ALTERAÇÃO: clique no dia já abre o modal de Nova Ausência ---
+                document.querySelectorAll('.day').forEach(dayEl => {
+                    const date = dayEl.dataset.date;
+                    if (!date) return;              // ignora dias que não são do mês atual
+                    dayEl.style.cursor = 'pointer'; // indica que é clicável
+                    
+                    dayEl.addEventListener('click', e => {
+                        e.stopPropagation();
+                        // se não estiver logado, manda para o login
+                        if (!isAuthenticated) {
+                            window.location.href = '/login';
+                            return;
+                        }
+                        clearForm();                // limpa o formulário para nova ausência
+
+                        // pré‑preenche colaborador e departamento
+                        if (currentUser) {
+                            document.getElementById('collaborator').value = currentUser.fullname || currentUser.username;
+                            document.getElementById('department').value   = currentUser.department || '';
+                        }
+                        // pré‑preenche datas de início e fim com o dia clicado
+                        document.getElementById('start-date').value = date;
+                        document.getElementById('end-date').value   = date;
+                        
+                        // garante que seja dia inteiro
+                        document.getElementById('is-full-day').checked = true;
+                        document.getElementById('time-fields').style.display = 'none';
+                        // abre o modal
+                        absenceModal.style.display = 'flex';
+                    });
+                });
+                // --- FIM DA ALTERAÇÃO ---
+
+            }
+            
+            function renderAbsences() {
+                console.log("Renderizando ausências:", absences);
+                
+                // Remove ausências existentes
+                document.querySelectorAll('.absence').forEach(el => el.remove());
+                
+                // Para cada ausência
+                absences.forEach(absence => {
+                    // Log detalhado para depuração
+                    console.log("Dados da ausência:", {
+                        id: absence.id,
+                        isFullDay: absence.isFullDay,
+                        tipo: typeof absence.isFullDay,
+                        startTime: absence.startTime,
+                        endTime: absence.endTime,
+                        startTimeType: typeof absence.startTime,
+                        endTimeType: typeof absence.endTime
+                    });
+                    
+                    // Extrair apenas a parte da data (YYYY-MM-DD) antes de criar o objeto Date
+                    const startDateStr = absence.startDate.split('T')[0];
+                    const endDateStr = absence.endDate.split('T')[0];
+                    
+                    const startDate = new Date(startDateStr + 'T12:00:00');
+                    const endDate = new Date(endDateStr + 'T12:00:00');
+                    
+                    // Verifica se a ausência está no mês atual
+                    if ((startDate <= new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0, 12, 0, 0)) &&
+                        (endDate >= new Date(currentDate.getFullYear(), currentDate.getMonth(), 1, 12, 0, 0))) {
+                        
+                        // Determina o intervalo de dias a mostrar neste mês
+                        const displayStart = startDate < new Date(currentDate.getFullYear(), currentDate.getMonth(), 1, 12, 0, 0) ? 
+                                           new Date(currentDate.getFullYear(), currentDate.getMonth(), 1, 12, 0, 0) : startDate;
+                                           
+                        const displayEnd = endDate > new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0, 12, 0, 0) ? 
+                                         new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0, 12, 0, 0) : endDate;
+                        
+                        // Para cada dia nesse intervalo
+                        for (let day = new Date(displayStart); day <= displayEnd; day.setDate(day.getDate() + 1)) {
+                            const dateStr = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+                            
+                            const dayElement = document.querySelector(`.day[data-date="${dateStr}"]`);
+                            
+                            if (dayElement) {
+                                const absenceElement = document.createElement('div');
+                                
+                                // Adicionar classe para o tipo de ausência
+                                absenceElement.className = `absence ${absence.type}`;
+                                
+                                // Verificação robusta para isFullDay
+                                const isFullDayBool = 
+                                    absence.isFullDay === true || 
+                                    absence.isFullDay === 'true' || 
+                                    absence.isFullDay === 't' || 
+                                    absence.isFullDay === 1 || 
+                                    absence.isFullDay === '1';
+                                
+                                // Adicionar classe para ausências parciais
+                                if (!isFullDayBool) {
+                                    absenceElement.classList.add('partial');
+                                }
+                                
+                                // Adicionar classe adicional se a ausência foi criada pelo usuário atual
+                                if (currentUser && absence.userId === currentUser.id) {
+                                    absenceElement.classList.add('own-absence');
+                                }
+                                
+                                // Conteúdo principal
+                                let absenceContent = absence.collaborator;
+                                
+                                // Se for ausência parcial, mostrar horário
+                                // Usar horários padrão se não estiverem definidos
+                                if (!isFullDayBool) {
+                                    // Definir horários padrão se não estiverem presentes
+                                    let startTime = absence.startTime || '08:00:00';
+                                    let endTime = absence.endTime || '18:00:00';
+                                    
+                                    // Se forem strings, pegar apenas HH:MM
+                                    if (typeof startTime === 'string' && startTime.includes(':')) {
+                                        startTime = startTime.substring(0, 5);
+                                    }
+                                    
+                                    if (typeof endTime === 'string' && endTime.includes(':')) {
+                                        endTime = endTime.substring(0, 5);
+                                    }
+                                    
+                                    // Adicionar ao conteúdo principal
+                                    absenceContent += `<div class="absence-time">${startTime} - ${endTime}</div>`;
+                                }
+                                
+                                absenceElement.innerHTML = absenceContent;
+                                absenceElement.dataset.id = absence.id;
+                                
+                                // Adicionar evento de clique apenas se estiver autenticado
+                                absenceElement.addEventListener('click', () => {
+                                    if (isAuthenticated) {
+                                        showAbsenceDetails(absence.id);
+                                    } else {
+                                        window.location.href = '/login';
+                                    }
+                                });
+                                
+                                dayElement.appendChild(absenceElement);
+                            }
+                        }
+                    }
+                });
+            }
+
+            function fetchAbsences() {
+                // Preparar o cabeçalho - com ou sem token dependendo da autenticação
+                const headers = {};
+                const token = localStorage.getItem('token');
+                
+                if (token) {
+                    headers['Authorization'] = `Bearer ${token}`;
+                }
+                
+                // Faz requisição GET para a API
+                fetch('/api/absences', {
+                    method: 'GET',
+                    headers: headers
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Erro ao buscar ausências: ' + response.status);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Dados recebidos do servidor:', data);
+                    
+                    // Processar e normalizar dados
+                    absences = (data || []).map(absence => {
+                        // Verificar se é parcial
+                        const isPartialDay = 
+                            absence.isFullDay === false || 
+                            absence.isFullDay === 'false' || 
+                            absence.isFullDay === 'f' || 
+                            absence.isFullDay === 0 || 
+                            absence.isFullDay === '0';
+                            
+                        // Definir horários padrão se não estiverem disponíveis para ausências parciais
+                        let startTime = absence.startTime;
+                        let endTime = absence.endTime;
+                        
+                        if (isPartialDay) {
+                            if (!startTime) startTime = '08:00:00';
+                            if (!endTime) endTime = '18:00:00';
+                        }
+                        
+                        return {
+                            ...absence,
+                            // Converter explicitamente para valores consistentes
+                            isFullDay: !isPartialDay,
+                            startTime: startTime,
+                            endTime: endTime
+                        };
+                    });
+                    
+                    // Log para debugging
+                    console.log('Ausências processadas:', absences.length);
+                    if (absences.length > 0) {
+                        console.log('Exemplo de ausência após processamento:', absences[0]);
+                    }
+                    
+                    renderCalendar(); // Renderiza o calendário
+                })
+                .catch(error => {
+                    console.error('Erro ao buscar ausências:', error);
+                    absences = []; // Define como array vazio em caso de erro
+                    renderCalendar(); // Renderiza o calendário mesmo em caso de erro
+                });
+            }
+            
+            function saveAbsence() {
+                if (!isAuthenticated) {
+                    window.location.href = '/login';
+                    return;
+                }
+                
+                const token = localStorage.getItem('token');
+                const absenceId = document.getElementById('absence-id').value;
+                const isNew = !absenceId;
+                
+                // Obter valores do formulário
+                const isFullDay = document.getElementById('is-full-day').checked;
+                let startTime = document.getElementById('start-time').value;
+                let endTime = document.getElementById('end-time').value;
+                
+                // Se for dia inteiro, usar valores padrão para o horário
+                if (isFullDay) {
+                    startTime = '00:00';
+                    endTime = '23:59';
+                }
+                
+                const absenceData = {
+                    collaborator: document.getElementById('collaborator').value,
+                    department: document.getElementById('department').value,
+                    type: document.getElementById('absence-type').value,
+                    startDate: document.getElementById('start-date').value,
+                    endDate: document.getElementById('end-date').value,
+                    startTime: startTime + ':00', // Adicionar segundos
+                    endTime: endTime + ':00',     // Adicionar segundos
+                    isFullDay: isFullDay,
+                    reason: document.getElementById('reason').value
+                };
+                
+                // Define o método HTTP e URL com base se é uma nova ausência ou atualização
+                const method = isNew ? 'POST' : 'PUT';
+                const url = isNew ? '/api/absences' : `/api/absences/${absenceId}`;
+                
+                // Envia a requisição para o servidor
+                fetch(url, {
+                    method: method,
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(absenceData)
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Erro ao salvar ausência: ' + response.status);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (isNew) {
+                        absences.push(data);
+                    } else {
+                        const index = absences.findIndex(a => a.id === parseInt(absenceId));
+                        if (index !== -1) {
+                            absences[index] = data;
+                        }
+                    }
+                    renderAbsences();
+                    absenceModal.style.display = 'none';
+                    console.log('Ausência salva com sucesso:', data);
+                })
+                .catch(error => {
+                    console.error('Erro ao salvar ausência:', error);
+                    alert('Erro ao salvar ausência. Por favor, tente novamente.');
+                });
+            }
+            
+            function deleteAbsence(id) {
+                if (!isAuthenticated) {
+                    window.location.href = '/login';
+                    return;
+                }
+                
+                if (!confirm('Tem certeza que deseja excluir esta ausência?')) {
+                    return;
+                }
+                
+                const token = localStorage.getItem('token');
+                
+                fetch(`/api/absences/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Erro ao excluir ausência: ' + response.status);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    // Remove do array local
+                    const index = absences.findIndex(a => a.id === id);
+                    if (index !== -1) {
+                        absences.splice(index, 1);
+                    }
+                    renderAbsences();
+                    viewAbsenceModal.style.display = 'none';
+                    console.log('Ausência excluída com sucesso');
+                })
+                .catch(error => {
+                    console.error('Erro ao excluir ausência:', error);
+                    alert('Erro ao excluir ausência. Por favor, tente novamente.');
+                });
+            }
+            
+            function prepareEditForm(id) {
+                if (!isAuthenticated) {
+                    window.location.href = '/login';
+                    return;
+                }
+                
+                const absence = absences.find(a => a.id === parseInt(id));
+                if (!absence) return;
+                
+                // Verificar permissão para editar
+                const canEdit = currentUser && (currentUser.role === 'admin' || absence.userId === currentUser.id);
+                if (!canEdit) {
+                    alert('Você não tem permissão para editar esta ausência.');
+                    return;
+                }
+                
+                document.getElementById('modal-title').textContent = 'Editar Ausência';
+                document.getElementById('absence-id').value = absence.id;
+                document.getElementById('collaborator').value = absence.collaborator;
+                document.getElementById('department').value = absence.department;
+                document.getElementById('absence-type').value = absence.type;
+                
+                // CORREÇÃO: Extrair apenas a parte da data (YYYY-MM-DD) para o campo de formulário
+                document.getElementById('start-date').value = absence.startDate.split('T')[0];
+                document.getElementById('end-date').value = absence.endDate.split('T')[0];
+                document.getElementById('reason').value = absence.reason;
+                
+                // Preencher campos de horário
+                const isFullDay = absence.isFullDay === undefined ? true : absence.isFullDay;
+                document.getElementById('is-full-day').checked = isFullDay;
+                
+                // Mostrar ou esconder campos de horário conforme necessário
+                document.getElementById('time-fields').style.display = isFullDay ? 'none' : 'block';
+                
+                // Formatar horário para o formato HH:MM
+                if (absence.startTime) {
+                    document.getElementById('start-time').value = absence.startTime.substring(0, 5);
+                }
+                
+                if (absence.endTime) {
+                    document.getElementById('end-time').value = absence.endTime.substring(0, 5);
+                }
+            }
+            
+            function showAbsenceDetails(id) {
+                if (!isAuthenticated) {
+                    window.location.href = '/login';
+                    return;
+                }
+                
+                const absence = absences.find(a => a.id === id);
+                if (!absence) return;
+                
+                document.getElementById('view-collaborator').textContent = absence.collaborator;
+                document.getElementById('view-collaborator').dataset.id = absence.id;
+                document.getElementById('view-department').textContent = absence.department;
+                
+                let typeText = 'Desconhecido';
+                switch(absence.type) {
+                    case 'vacation': typeText = 'Férias'; break;
+                    case 'sick': typeText = 'Licença Médica'; break;
+                    case 'personal': typeText = 'Folga Pessoal'; break;
+                    case 'external': typeText = 'Reunião Externa / Viagem'; break;
+                }
+                document.getElementById('view-type').textContent = typeText;
+                
+                // Mostrar informações sobre quem criou
+                if (document.getElementById('view-created-by')) {
+                    document.getElementById('view-created-by').textContent = absence.createdBy || 'Sistema';
+                }
+                
+                // Formatar datas e horários
+                try {
+                    // Extrair apenas a parte da data (YYYY-MM-DD)
+                    let startDateStr = absence.startDate;
+                    let endDateStr = absence.endDate;
+                    
+                    // Se a data incluir 'T', separe para pegar apenas a parte da data
+                    if (startDateStr.includes('T')) {
+                        startDateStr = startDateStr.split('T')[0];
+                    }
+                    if (endDateStr.includes('T')) {
+                        endDateStr = endDateStr.split('T')[0];
+                    }
+                    
+                    // Formatar a data diretamente da string para DD/MM/YYYY
+                    const startParts = startDateStr.split('-');
+                    const endParts = endDateStr.split('-');
+                    
+                    if (startParts.length === 3 && endParts.length === 3) {
+                        const formattedStart = `${startParts[2]}/${startParts[1]}/${startParts[0]}`;
+                        const formattedEnd = `${endParts[2]}/${endParts[1]}/${endParts[0]}`;
+                        
+                        // Formatar período com ou sem horários
+                        let periodText = '';
+                        
+                        if (absence.isFullDay === false) {
+                            // Formatar horários (HH:MM)
+                            const startTime = absence.startTime ? absence.startTime.substring(0, 5) : '';
+                            const endTime = absence.endTime ? absence.endTime.substring(0, 5) : '';
+                            
+                            // Se for mesmo dia
+                            if (formattedStart === formattedEnd) {
+                                periodText = `${formattedStart} das ${startTime} às ${endTime}`;
+                            } else {
+                                periodText = `${formattedStart} às ${startTime} até ${formattedEnd} às ${endTime}`;
+                            }
+                            
+                            periodText += ' <span class="absence-badge">Parcial</span>';
+                        } else {
+                            periodText = `${formattedStart} a ${formattedEnd}`;
+                            periodText += ' <span class="absence-badge full-day">Dia inteiro</span>';
+                        }
+                        
+                        document.getElementById('view-period').innerHTML = periodText;
+                    } else {
+                        document.getElementById('view-period').textContent = `${startDateStr} a ${endDateStr}`;
+                    }
+                } catch (e) {
+                    console.error("Erro ao formatar datas:", e);
+                    document.getElementById('view-period').textContent = `${absence.startDate} a ${absence.endDate}`;
+                }
+                
+                document.getElementById('view-reason').textContent = absence.reason || 'Sem justificativa';
+                
+                // Verificar permissões para editar/excluir
+                const canModify = currentUser && (currentUser.role === 'admin' || absence.userId === currentUser.id);
+                
+                // Mostrar ou esconder botões de ação com base nas permissões
+                document.getElementById('edit-absence').style.display = canModify ? 'block' : 'none';
+                document.getElementById('delete-absence').style.display = canModify ? 'block' : 'none';
+                
+                viewAbsenceModal.style.display = 'flex';
+            }
+            
+            function clearForm() {
+                document.getElementById('modal-title').textContent = 'Nova Ausência';
+                document.getElementById('absence-id').value = '';
+                document.getElementById('collaborator').value = '';
+                document.getElementById('department').value = '';
+                document.getElementById('absence-type').value = '';
+                document.getElementById('start-date').value = '';
+                document.getElementById('end-date').value = '';
+                document.getElementById('reason').value = '';
+                
+                // Resetar campos de horário
+                document.getElementById('is-full-day').checked = true;
+                document.getElementById('start-time').value = '08:00';
+                document.getElementById('end-time').value = '18:00';
+                document.getElementById('time-fields').style.display = 'none';
+            }
+            
+            function changePassword() {
+                if (!isAuthenticated) {
+                    window.location.href = '/login';
+                    return;
+                }
+                
+                const currentPassword = document.getElementById('current-password').value;
+                const newPassword = document.getElementById('new-password').value;
+                const confirmPassword = document.getElementById('confirm-password').value;
+                
+                // Validação básica
+                if (!currentPassword || !newPassword || !confirmPassword) {
+                    alert('Todos os campos são obrigatórios');
+                    return;
+                }
+                
+                if (newPassword !== confirmPassword) {
+                    alert('As senhas não coincidem');
+                    return;
+                }
+                
+                const token = localStorage.getItem('token');
+                
+                fetch('/api/auth/change-password', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        currentPassword,
+                        newPassword
+                    })
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Erro ao alterar senha');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    alert('Senha alterada com sucesso');
+                    changePasswordModal.style.display = 'none';
+                    
+                    // Limpar o formulário
+                    document.getElementById('current-password').value = '';
+                    document.getElementById('new-password').value = '';
+                    document.getElementById('confirm-password').value = '';
+                })
+                .catch(error => {
+                    console.error('Erro ao alterar senha:', error);
+                    alert('Erro ao alterar senha. Verifique se a senha atual está correta.');
+                });
+            }
+            
+            function logout() {
+                // Remover token e informações do usuário
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                isAuthenticated = false;
+                currentUser = null;
+                
+                // Atualizar a interface
+                setupUI();
+                
+                // Recarregar as ausências para modo público
+                fetchAbsences();
+            }
+        });
+    </script>
+</body>
+</html>

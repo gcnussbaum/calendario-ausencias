@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciar Usuários - Calendário de Ausências</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2980b9;
+            --accent-color: #e74c3c;
+            --light-color: #ecf0f1;
+            --dark-color: #34495e;
+            --success-color: #2ecc71;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+        }
+        
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px 0;
+            margin-bottom: 30px;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        h1 {
+            margin: 0;
+        }
+        
+        .back-link {
+            color: white;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+        }
+        
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        
+        .content-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            text-align: center;
+            display: inline-block;
+            text-decoration: none;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--secondary-color);
+        }
+        
+        .btn-success {
+            background-color: var(--success-color);
+            color: white;
+        }
+        
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+        }
+        
+        .btn-warning {
+            background-color: var(--warning-color);
+            color: white;
+        }
+        
+        .btn-cancel {
+            background-color: #ddd;
+            color: #333;
+        }
+        
+        .users-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background-color: white;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .users-table th,
+        .users-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .users-table th {
+            background-color: var(--dark-color);
+            color: white;
+            font-weight: 500;
+        }
+        
+        .users-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .users-table tr:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .status-active {
+            background-color: #d4f7d4;
+            color: #107c10;
+        }
+        
+        .status-inactive {
+            background-color: #f7d4d4;
+            color: #d13438;
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #666;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .help-text {
+            font-size: 0.8rem;
+            color: #666;
+            margin-top: 4px;
+        }
+        
+        /* Responsividade */
+        @media (max-width: 768px) {
+            .header-content, .content-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            
+            .users-table {
+                display: block;
+                overflow-x: auto;
+            }
+            
+            .btn {
+                width: 100%;
+                margin-bottom: 5px;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <h1>Gerenciar Usuários</h1>
+                <a href="/" class="back-link">← Voltar ao Calendário</a>
+            </div>
+        </div>
+    </header>
+    
+    <main class="container">
+        <div class="content-header">
+            <h2>Lista de Usuários</h2>
+            <button id="new-user-btn" class="btn btn-primary">Novo Usuário</button>
+        </div>
+        
+        <table class="users-table">
+            <thead>
+                <tr>
+                    <th>Usuário</th>
+                    <th>Nome Completo</th>
+                    <th>Email</th>
+                    <th>Departamento</th>
+                    <th>Função</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody id="users-table-body">
+                <!-- Usuários serão carregados via JavaScript -->
+                <tr>
+                    <td colspan="7" style="text-align: center;">Carregando usuários...</td>
+                </tr>
+            </tbody>
+        </table>
+    </main>
+    
+    <!-- Modal para Novo/Editar Usuário -->
+    <div class="modal" id="user-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">Novo Usuário</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <form id="user-form">
+                <input type="hidden" id="user-id">
+                <div class="form-group">
+                    <label for="username">Nome de Usuário</label>
+                    <input type="text" id="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="fullname">Nome Completo</label>
+                    <input type="text" id="fullname" required>
+                </div>
+                <div class="form-group">
+                    <label for="department">Departamento</label>
+                    <input type="text" id="department">
+                </div>
+                <div class="form-group">
+                    <label for="role">Função</label>
+                    <select id="role" required>
+                        <option value="user">Usuário Padrão</option>
+                        <option value="admin">Administrador</option>
+                    </select>
+                </div>
+                <div class="form-group password-group">
+                    <label for="password">Senha</label>
+                    <input type="password" id="password">
+                    <small class="help-text">Deixe em branco para manter a senha atual (ao editar).</small>
+                </div>
+                <div class="form-group" id="active-group">
+                    <label for="active">Status</label>
+                    <select id="active">
+                        <option value="true">Ativo</option>
+                        <option value="false">Inativo</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-cancel close-modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Modal para Redefinir Senha -->
+    <div class="modal" id="reset-password-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Redefinir Senha</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <form id="reset-password-form">
+                <input type="hidden" id="reset-user-id">
+                <p>Você está prestes a redefinir a senha para o usuário <strong id="reset-username"></strong></p>
+                <div class="form-group">
+                    <label for="new-password">Nova Senha</label>
+                    <input type="password" id="new-password" required>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-cancel close-modal">Cancelar</button>
+                    <button type="submit" class="btn btn-warning">Redefinir Senha</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Verificar autenticação e permissões
+            checkAuth();
+            
+            // Elementos DOM
+            const userModal = document.getElementById('user-modal');
+            const resetPasswordModal = document.getElementById('reset-password-modal');
+            const userForm = document.getElementById('user-form');
+            const resetPasswordForm = document.getElementById('reset-password-form');
+            const usersTableBody = document.getElementById('users-table-body');
+            const newUserBtn = document.getElementById('new-user-btn');
+            const closeModalBtns = document.querySelectorAll('.close-modal');
+            
+            // Event Listeners
+            newUserBtn.addEventListener('click', () => {
+                clearUserForm();
+                userModal.style.display = 'flex';
+            });
+            
+            closeModalBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    userModal.style.display = 'none';
+                    resetPasswordModal.style.display = 'none';
+                });
+            });
+            
+            userForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                saveUser();
+            });
+            
+            resetPasswordForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                resetPassword();
+            });
+            
+            // Funções
+            function checkAuth() {
+                const token = localStorage.getItem('token');
+                
+                if (!token) {
+                    window.location.href = '/login';
+                    return;
+                }
+                
+                // Verificar se o token é válido e se o usuário é admin
+                fetch('/api/auth/verify', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Token inválido');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.user.role !== 'admin') {
+                        // Redirecionar para a página principal se não for admin
+                        window.location.href = '/';
+                        return;
+                    }
+                    
+                    // Carregar usuários
+                    fetchUsers();
+                })
+                .catch(error => {
+                    console.error('Erro de autenticação:', error);
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('user');
+                    window.location.href = '/login';
+                });
+            }
+            
+            function fetchUsers() {
+                const token = localStorage.getItem('token');
+                
+                fetch('/api/users', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Erro ao buscar usuários: ' + response.status);
+                    }
+                    return response.json();
+                })
+                .then(users => {
+                    renderUsers(users);
+                })
+                .catch(error => {
+                    console.error('Erro ao buscar usuários:', error);
+                    usersTableBody.innerHTML = `<tr><td colspan="7" style="text-align: center;">Erro ao carregar usuários.</td></tr>`;
+                });
+            }
+            
+            function renderUsers(users) {
+                if (!users || users.length === 0) {
+                    usersTableBody.innerHTML = `<tr><td colspan="7" style="text-align: center;">Nenhum usuário encontrado.</td></tr>`;
+                    return;
+                }
+                
+                let html = '';
+                users.forEach(user => {
+                    const statusClass = user.active ? 'status-active' : 'status-inactive';
+                    const statusText = user.active ? 'Ativo' : 'Inativo';
+                    
+                    html += `
+                        <tr data-id="${user.id}">
+                            <td>${user.username}</td>
+                            <td>${user.fullname || '-'}</td>
+                            <td>${user.email}</td>
+                            <td>${user.department || '-'}</td>
+                            <td>${user.role === 'admin' ? 'Administrador' : 'Usuário'}</td>
+                            <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn btn-primary btn-edit" data-id="${user.id}">Editar</button>
+                                    <button class="btn btn-warning btn-reset-password" data-id="${user.id}" data-username="${user.username}">Redefinir Senha</button>
+                                    <button class="btn ${user.active ? 'btn-danger' : 'btn-success'} btn-toggle-status" data-id="${user.id}" data-status="${user.active}">
+                                        ${user.active ? 'Desativar' : 'Ativar'}
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                usersTableBody.innerHTML = html;
+                
+                // Adicionar event listeners para botões de ação
+                document.querySelectorAll('.btn-edit').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const userId = btn.dataset.id;
+                        editUser(userId);
+                    });
+                });
+                
+                document.querySelectorAll('.btn-reset-password').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const userId = btn.dataset.id;
+                        const username = btn.dataset.username;
+                        showResetPasswordModal(userId, username);
+                    });
+                });
+                
+                document.querySelectorAll('.btn-toggle-status').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const userId = btn.dataset.id;
+                        const currentStatus = btn.dataset.status === 'true';
+                        toggleUserStatus(userId, !currentStatus);
+                    });
+                });
+            }
+            
+            function editUser(userId) {
+                const token = localStorage.getItem('token');
+                
+                fetch(`/api/users/${userId}`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Erro ao buscar usuário: ' + response.status);
+                    }
+                    return response.json();
+                })
+                .then(user => {
+                    // Preencher o formulário com os dados do usuário
+                    document.getElementById('modal-title').textContent = 'Editar Usuário';
+                    document.getElementById('user-id').value = user.id;
+                    document.getElementById('username').value = user.username;
+                    document.getElementById('email').value = user.email;
+                    document.getElementById('fullname').value = user.fullname || '';
+                    document.getElementById('department').value = user.department || '';
+                    document.getElementById('role').value = user.role;
+                    document.getElementById('active').value = user.active.toString();
+                    
+                    // Desabilitar campo de nome de usuário (não pode ser alterado)
+                    document.getElementById('username').disabled = true;
+                    
+                    // Senha não é obrigatória ao editar
+                    document.getElementById('password').required = false;
+                    document.querySelector('.password-group .help-text').style.display = 'block';
+                    
+                    // Exibir o modal
+                    userModal.style.display = 'flex';
+                })
+                .catch(error => {
+                    console.error('Erro ao buscar usuário:', error);
+                    alert('Erro ao carregar dados do usuário. Por favor, tente novamente.');
+                });
+            }
+            
+            function saveUser() {
+                const token = localStorage.getItem('token');
+                const userId = document.getElementById('user-id').value;
+                const isNew = !userId;
+                
+                // Obter dados do formulário
+                const userData = {
+                    username: document.getElementById('username').value,
+                    email: document.getElementById('email').value,
+                    fullname: document.getElementById('fullname').value,
+                    department: document.getElementById('department').value,
+                    role: document.getElementById('role').value,
+                    active: document.getElementById('active').value === 'true'
+                };
+                
+                // Adicionar senha se fornecida (obrigatória para novos usuários)
+                const password = document.getElementById('password').value;
+                if (password) {
+                    userData.password = password;
+                } else if (isNew) {
+                    alert('A senha é obrigatória para novos usuários.');
+                    return;
+                }
+                
+                // Define o método HTTP e URL com base se é um novo usuário ou atualização
+                const method = isNew ? 'POST' : 'PUT';
+                const url = isNew ? '/api/users' : `/api/users/${userId}`;
+                
+                // Envia a requisição para o servidor
+                fetch(url, {
+                    method: method,
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(userData)
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Erro ao salvar usuário: ' + response.status);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    userModal.style.display = 'none';
+                    fetchUsers(); // Recarregar lista de usuários
+                    alert(isNew ? 'Usuário criado com sucesso!' : 'Usuário atualizado com sucesso!');
+                })
+                .catch(error => {
+                    console.error('Erro ao salvar usuário:', error);
+                    alert('Erro ao salvar usuário. Por favor, verifique os dados e tente novamente.');
+                });
+            }
+            
+            function showResetPasswordModal(userId, username) {
+                document.getElementById('reset-user-id').value = userId;
+                document.getElementById('reset-username').textContent = username;
+                document.getElementById('new-password').value = '';
+                resetPasswordModal.style.display = 'flex';
+            }
+            
+            function resetPassword() {
+                const token = localStorage.getItem('token');
+                const userId = document.getElementById('reset-user-id').value;
+                const newPassword = document.getElementById('new-password').value;
+                
+                if (!newPassword) {
+                    alert('A nova senha é obrigatória.');
+                    return;
+                }
+                
+                fetch(`/api/users/${userId}/reset-password`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ newPassword })
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Erro ao redefinir senha: ' + response.status);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    resetPasswordModal.style.display = 'none';
+                    alert('Senha redefinida com sucesso!');
+                })
+                .catch(error => {
+                    console.error('Erro ao redefinir senha:', error);
+                    alert('Erro ao redefinir senha. Por favor, tente novamente.');
+                });
+            }
+            
+            function toggleUserStatus(userId, newStatus) {
+                const token = localStorage.getItem('token');
+                
+                fetch(`/api/users/${userId}/status`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ active: newStatus })
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Erro ao alterar status: ' + response.status);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    fetchUsers(); // Recarregar lista de usuários
+                    alert(newStatus ? 'Usuário ativado com sucesso!' : 'Usuário desativado com sucesso!');
+                })
+                .catch(error => {
+                    console.error('Erro ao alterar status do usuário:', error);
+                    alert('Erro ao alterar status do usuário. Por favor, tente novamente.');
+                });
+            }
+            
+            function clearUserForm() {
+                document.getElementById('modal-title').textContent = 'Novo Usuário';
+                document.getElementById('user-id').value = '';
+                document.getElementById('username').value = '';
+                document.getElementById('email').value = '';
+                document.getElementById('fullname').value = '';
+                document.getElementById('department').value = '';
+                document.getElementById('role').value = 'user';
+                document.getElementById('password').value = '';
+                document.getElementById('active').value = 'true';
+                
+                // Habilitar campos que podem ser desabilitados ao editar
+                document.getElementById('username').disabled = false;
+                
+                // Mostrar campo de senha (obrigatório para novos usuários)
+                document.querySelector('.password-group .help-text').style.display = 'none';
+                document.getElementById('password').required = true;
+                
+                // Mostrar campo de ativo/inativo
+                document.getElementById('active-group').style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
