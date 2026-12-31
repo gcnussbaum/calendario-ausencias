@@ -49,6 +49,17 @@
             align-items: center;
         }
         
+        .app-version {
+            margin-top: 6px;
+            color: #dce5ed;
+            font-size: 0.8rem;
+            text-align: right;
+        }
+
+        .app-version:not([hidden]) {
+            display: block;
+        }
+
         .logo-container {
             display: flex;
             align-items: center;
@@ -563,6 +574,7 @@
                 </div>
                 <button id="login-btn" class="btn" style="display: none; background-color: var(--success-color); color: white;">Fazer Login</button>
             </div>
+            <small class="app-version" id="app-version" hidden></small>
         </div>
     </header>
     
@@ -1600,13 +1612,8 @@
                     return response.json();
                 })
                 .then(data => {
-                    alert('Senha alterada com sucesso');
-                    changePasswordModal.style.display = 'none';
-                    
-                    // Limpar o formulário
-                    document.getElementById('current-password').value = '';
-                    document.getElementById('new-password').value = '';
-                    document.getElementById('confirm-password').value = '';
+                    alert('Senha alterada com sucesso. Entre novamente.');
+                    logout();
                 })
                 .catch(error => {
                     console.error('Erro ao alterar senha:', error);
@@ -1629,5 +1636,6 @@
             }
         });
     </script>
+    <script src="/app-version.js" defer></script>
 </body>
 </html>

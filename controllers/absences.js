@@ -29,7 +29,7 @@ const getAllAbsences = async (req, res) => {
         a.updated_at AS "updatedAt",
         a.source,
         a.user_id AS "userId",
-        u.username AS "createdBy"
+        CASE WHEN u.deleted_at IS NOT NULL THEN 'Conta excluída' ELSE u.username END AS "createdBy"
       FROM absences a
       LEFT JOIN users u ON a.user_id = u.id
       ORDER BY a.start_date DESC, a.start_time ASC
@@ -65,7 +65,7 @@ const getAbsenceById = async (req, res) => {
         a.updated_at AS "updatedAt",
         a.source,
         a.user_id AS "userId",
-        u.username AS "createdBy"
+        CASE WHEN u.deleted_at IS NOT NULL THEN 'Conta excluída' ELSE u.username END AS "createdBy"
       FROM absences a
       LEFT JOIN users u ON a.user_id = u.id
       WHERE a.id = $1

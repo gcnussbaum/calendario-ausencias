@@ -2,7 +2,7 @@
 const express = require('express');
 const router = express.Router();
 const absencesController = require('../controllers/absences');
-const { verifyToken, isAdmin } = require('../middleware/auth');
+const { verifyToken } = require('../middleware/auth');
 
 // Todos os endpoints requerem autenticação
 router.use(verifyToken);

@@ -5,7 +5,8 @@ const bodyParser = require('body-parser');
 const path = require('path');
 const pg = require('pg');
 const bcrypt = require('bcrypt');
-const jwt = require('jsonwebtoken');
+const { verifyToken } = require('./middleware/auth');
+const { version } = require('./package.json');
 const config = require('./config/config');
 
 // Configurar o tipo TIME para ser tratado como string
@@ -18,6 +19,8 @@ const { Pool } = pg;
 const app = express();
 const PORT = config.PORT;
 
+app.use('/api/integration/v1', require('./routes/integration'));
+
 // Middleware
 app.use(cors({
   origin: '*',
@@ -26,71 +29,11 @@ app.use(cors({
 }));
 app.use(bodyParser.json());
 
-// Middleware para verificar token JWT
-const verifyToken = (req, res, next) => {
-  // Ignorar verificação de token para rotas específicas
-  const publicPaths = ['/login', '/api/auth/login', '/favicon.ico'];
-  if (publicPaths.includes(req.path)) {
-    return next();
-  }
-
-  // Obter o token do header de autorização, cookie ou localStorage via JavaScript
-  const authHeader = req.headers.authorization;
-  
-  // Se o cliente está solicitando um recurso estático (não uma API), e não tem token,
-  // redirecionar para o login em vez de retornar 401
-  const isAPIRequest = req.path.startsWith('/api/');
-  const isStaticFile = /\.(js|css|png|jpg|jpeg|gif|ico|svg)$/.test(req.path);
-  
-  if (!authHeader && !isAPIRequest && !isStaticFile && req.path !== '/') {
-    return res.redirect('/login');
-  }
-  
-  if (!authHeader && !isStaticFile) {
-    // Página principal sem token - deixa passar, o frontend vai redirecionar
-    if (req.path === '/') {
-      return next();
-    }
-    
-    // Requisições à API sem token - retorna erro
-    if (isAPIRequest && req.path !== '/api/absences' && req.method !== 'GET') {
-      return res.status(401).json({ message: 'Não autorizado: Token não fornecido' });
-    }
-  }
-  
-  if (authHeader) {
-    // O formato esperado é "Bearer [token]"
-    const token = authHeader.split(' ')[1];
-    
-    if (token) {
-      try {
-        // Verificar e decodificar o token
-        const decoded = jwt.verify(token, config.JWT_SECRET);
-        
-        // Adicionar dados do usuário ao objeto de requisição
-        req.user = decoded;
-      } catch (error) {
-        console.error('Erro ao verificar token:', error);
-        if (isAPIRequest) {
-          return res.status(401).json({ message: 'Não autorizado: Token inválido' });
-        } else {
-          return res.redirect('/login');
-        }
-      }
-    }
-  }
-  
-  next();
-};
-
-// Arquivos estáticos após middleware de verificação
+// Arquivos estáticos
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Conexão com o banco de dados
 const pool = new Pool(config.DB);
-
-// Controllers
-const absencesController = require('./controllers/absences');
 
 // Rotas
 const authRoutes = require('./routes/auth');
@@ -99,7 +42,7 @@ const absenceRoutes = require('./routes/absences');
 
 // Usar as rotas
 app.use('/api/auth', authRoutes);
-app.use('/api/users', verifyToken, userRoutes);
+app.use('/api/users', userRoutes);
 
 // Modificação para permitir acesso público à API de ausências apenas para GET
 app.get('/api/absences', async (req, res) => {
@@ -121,7 +64,7 @@ app.get('/api/absences', async (req, res) => {
         a.updated_at AS "updatedAt",
         a.source,
         a.user_id AS "userId",
-        u.username AS "createdBy"
+        CASE WHEN u.deleted_at IS NOT NULL THEN 'Conta excluída' ELSE u.username END AS "createdBy"
       FROM absences a
       LEFT JOIN users u ON a.user_id = u.id
       ORDER BY a.start_date DESC, a.start_time ASC
@@ -147,12 +90,14 @@ app.get('/api/absences', async (req, res) => {
 });
 
 // As outras rotas de ausências exigem autenticação
-app.use('/api/absences', verifyToken, absenceRoutes);
+app.use('/api/absences', absenceRoutes);
 
 // Inicialização do banco de dados
 async function initializeDatabase() {
   const client = await pool.connect();
   try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(61742, 1)');
     // Cria a tabela de funções (roles) se não existir
     await client.query(`
       CREATE TABLE IF NOT EXISTS roles (
@@ -200,21 +145,33 @@ async function initializeDatabase() {
       );
     `);
     
-    // Verifica se já existem funções (roles) padrão
-    const rolesCheck = await client.query('SELECT id FROM roles LIMIT 1');
-    if (rolesCheck.rows.length === 0) {
-      // Insere funções padrão
-      await client.query(`
-        INSERT INTO roles (name, description)
-        VALUES 
-          ('admin', 'Administrador com acesso completo ao sistema'),
-          ('user', 'Usuário padrão que gerencia apenas suas próprias ausências')
-      `);
-      console.log('Funções (roles) padrão criadas');
-    }
-    
-    // Verifica se já existe um usuário administrador
-    const adminCheck = await client.query('SELECT id FROM users WHERE username = $1', ['admin']);
+    await client.query(`
+      ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS session_version INTEGER NOT NULL DEFAULT 0,
+        ALTER COLUMN username DROP NOT NULL,
+        ALTER COLUMN email DROP NOT NULL,
+        ALTER COLUMN password DROP NOT NULL,
+        ALTER COLUMN created_at SET DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'UTC');
+
+      CREATE TABLE IF NOT EXISTS user_audit (
+        id BIGSERIAL PRIMARY KEY,
+        source TEXT NOT NULL,
+        actor_user_id INTEGER REFERENCES users(id),
+        action TEXT NOT NULL,
+        target_user_id INTEGER NOT NULL REFERENCES users(id),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+
+      INSERT INTO roles (name, description)
+      VALUES
+        ('admin', 'Administrador com acesso completo ao sistema'),
+        ('user', 'Usuário padrão que gerencia apenas suas próprias ausências')
+      ON CONFLICT (name) DO NOTHING;
+    `);
+
+    // Inicializa o administrador padrão apenas em um banco sem contas.
+    const adminCheck = await client.query('SELECT id FROM users LIMIT 1');
     if (adminCheck.rows.length === 0) {
       // Cria senha padrão para o administrador: admin123
       const hashedPassword = await bcrypt.hash('admin123', 10);
@@ -230,19 +187,18 @@ async function initializeDatabase() {
           (SELECT id FROM roles WHERE name = 'admin')
         )
       `, [hashedPassword]);
-      console.log('Usuário administrador padrão criado (admin/admin123)');
+      console.log('Usuário administrador padrão criado');
     }
     
+    await client.query('COMMIT');
     console.log('Banco de dados inicializado com sucesso');
   } catch (error) {
-    console.error('Erro ao inicializar banco de dados:', error);
+    await client.query('ROLLBACK');
+    throw error;
   } finally {
     client.release();
   }
 }
-
-// Inicializa o banco de dados na inicialização
-initializeDatabase();
 
 // Middleware para verificar webhook (api externa)
 function validateWebhookKey(req, res, next) {
@@ -343,6 +299,10 @@ app.post('/api/webhooks/absence', validateWebhookKey, async (req, res) => {
   }
 });
 
+app.get('/api/version', (req, res) => {
+  res.set('Cache-Control', 'no-store').json({ version });
+});
+
 // Rota para a página de login
 app.get('/login', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'login.html'));
@@ -363,10 +323,12 @@ app.get('/', (req, res) => {
 
 // Tratamento de erros
 app.use((err, req, res, next) => {
-  console.error('Erro não tratado:', err);
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ message: 'JSON inválido' });
+  }
+  console.error('Erro não tratado', err.code || err.name);
   res.status(500).json({
-    message: 'Erro interno do servidor',
-    error: process.env.NODE_ENV === 'production' ? undefined : err.message
+    message: 'Erro interno do servidor'
   });
 });
 
@@ -375,8 +337,11 @@ app.get('*', (req, res) => {
   res.redirect('/');
 });
 
-// Iniciar o servidor
-app.listen(PORT, () => {
-  console.log(`Servidor rodando na porta ${PORT}`);
-  console.log(`Acesse http://localhost:${PORT} no navegador`);
-});
+initializeDatabase()
+  .then(() => {
+    app.listen(PORT, () => console.log(`Servidor rodando na porta ${PORT}`));
+  })
+  .catch(error => {
+    console.error('Erro ao inicializar banco de dados', error.code || error.name);
+    process.exit(1);
+  });
